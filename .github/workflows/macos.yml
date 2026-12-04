@@ -1,0 +1,53 @@
+name: macOS Universal Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run tests
+        run: cargo test
+
+      - name: Build Universal App
+        run: bash scripts/package-macos.sh
+
+      - name: Verify architectures
+        run: |
+          lipo -info dist/retroscr.app/Contents/MacOS/retroscr
+          lipo -verify_arch arm64 x86_64 \
+            dist/retroscr.app/Contents/MacOS/retroscr
+
+      - name: Verify signature
+        run: codesign --verify --strict dist/retroscr.app
+
+      - name: Create ZIP
+        run: |
+          ditto -c -k --keepParent \
+            dist/retroscr.app \
+            dist/retroscr-macos-universal.zip
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: retroscr-macos-universal
+          path: dist/retroscr-macos-universal.zip
+          if-no-files-found: error
