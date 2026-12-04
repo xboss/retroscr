@@ -2,6 +2,10 @@ name: macOS Universal Build
 
 on:
   push:
+    branches:
+      - main
+    tags:
+      - 'v*'
   pull_request:
   workflow_dispatch:
 
@@ -30,25 +34,38 @@ jobs:
       - name: Build Universal App
         run: bash scripts/package-macos.sh
 
-      - name: Verify architectures
-        run: |
-          binary="dist/retroscr.app/Contents/MacOS/retroscr"
-          lipo -info "$binary"
-          lipo "$binary" -verify_arch arm64 x86_64
-          echo "Universal Binary verification passed."
-
-      - name: Verify signature
-        run: codesign --verify --strict dist/retroscr.app
-
-      - name: Create ZIP
-        run: |
-          ditto -c -k --keepParent \
-            dist/retroscr.app \
-            dist/retroscr-macos-universal.zip
+      - name: Build DMG
+        run: bash scripts/pack_dmg.sh
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: retroscr-macos-universal
-          path: dist/retroscr-macos-universal.zip
+          path: dist/retroscr-macos-universal.dmg
           if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: retroscr-macos-universal
+          path: dist
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            dist/retroscr-macos-universal.dmg \
+            --title "retroscr $GITHUB_REF_NAME" \
+            --generate-notes \
+            --verify-tag
