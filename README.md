@@ -1,5 +1,7 @@
 # retroscr
 
+[简体中文](README_CN.md)
+
 A CRT post-processing tool for the macOS desktop. retroscr uses Rust and Metal for GPU rendering, with a thin native Objective-C bridge for ScreenCaptureKit, AppKit, and CoreVideo. It does not inject code into target processes or require any modifications to target applications.
 
 This is an independent, minimal implementation inspired by ShaderGlass. It does not include ShaderGlass source code or RetroArch shader assets.
