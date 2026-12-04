@@ -1,6 +1,6 @@
 [package]
 name = "retroscr"
-version = "0.2.0"
+version = "0.1.0"
 edition = "2021"
 description = "A small macOS desktop CRT overlay"
 build = "build.rs"
