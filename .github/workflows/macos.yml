@@ -32,9 +32,10 @@ jobs:
 
       - name: Verify architectures
         run: |
-          lipo -info dist/retroscr.app/Contents/MacOS/retroscr
-          lipo -verify_arch arm64 x86_64 \
-            dist/retroscr.app/Contents/MacOS/retroscr
+          binary="dist/retroscr.app/Contents/MacOS/retroscr"
+          lipo -info "$binary"
+          lipo "$binary" -verify_arch arm64 x86_64
+          echo "Universal Binary verification passed."
 
       - name: Verify signature
         run: codesign --verify --strict dist/retroscr.app
